@@ -1,41 +1,31 @@
-# GMBL Synthetic gBlock Design System
+# hh_gblock_controls — design scripts and read-check for assay-surrogate reference templates
 
-Automated pipeline for designing synthetic DNA positive controls 
-for bovine hereditary disease diagnostics.
+Supports the technical note on synthetic gBlock/pJET assay-surrogate reference templates for cattle
+disease PCR assays (Brachyspina, CVM, HH1, HH3, HH4). Supersedes the v1.0 repository, which described an earlier design.
 
-## Features
-- BioPython-based sequence design pipeline
-- 5 bovine disorders (Brachyspina, CVM, HH1, HH3, HH4)
-- Publication-ready figures and manuscript materials & methods
-- Complete technical documentation and troubleshooting guide
+## Contents
+- `src/design_hh_gblocks.py` — deterministic design of HH1/HH3/HH4 WT and mutant cores (30 bp flank + assay amplicon + 30 bp flank).
+  Seeded `random.Random` filler, GC 0.50. Seeds: HH1 101/102, HH3 201, HH4 301/302/303. HinfI (GANTC) sites purged in HH1/HH3,
+  MseI (TTAA) in HH4 (last base of the site set to G). Flanks screened for HinfI and MseI.
+- `data/gBlocks_FINAL.fasta` — released designed cores: HH1 249, HH3 210, HH4 325 bp (WT/mutant), CVM 567, Brachyspina 509 bp.
+- `src/ab1_check.py` — aligns Sanger `.ab1` reads (either strand) to the designs and lists substitutions/indels with Phred Q in the assay amplicon.
+- `tests/` — unit tests, hardening tests, and an integration test (design output == released FASTA).
 
-## Quick Start
-python3 gblock_complete_pipeline.py CVM ./output
+## Ordered vs deposited
+Physical IDT fragments for HH1/HH3/HH4 are 350/351/350 bp: the core plus M13(-21)/pUC MCS vector arms (HH3 has one extra 5' base).
+Brachyspina (509 bp) and CVM (567 bp) were ordered without arms. GenBank records deposit the designed core only.
+HH4 mutant carries an engineered G>A. WT clones are wild-type/digestion controls.
 
-## Citation
-Shil S, et al. (2025). Synthetic gBlock positive controls for 
-bovine hereditary disease diagnosis. [Journal]. 
-https://github.com/sshil1/gmbl-gblock-design
+## Test (Ubuntu)
+    bash scripts/run_tests.sh
+    python src/design_hh_gblocks.py --check data/gBlocks_FINAL.fasta
+    python src/ab1_check.py data/gBlocks_FINAL.fasta /path/to/ab1_dir
 
-## License
-MIT License - See LICENSE file
+## Known issues (as of the note)
+- CVM mutant gBlock (IDT 112872455) was synthesised from the WT sequence (G at position 164); a corrected mutant is required.
+- One-base indel (HH3 mutant, single plasmid prep) and HH1 end differences (single clone) are unresolved single-clone observations.
+- Do not commit raw `.ab1` files or credentials (see `.gitignore`).
 
-# CITATION.cff file (create in repo root)
-cff-version: 1.2.0
-title: "GMBL Synthetic gBlock Positive Control System"
-authors:
-  - family-names: "Shil"
-    given-names: "Sharadindu"
-    orcid: "https://orcid.org/0000-0002-6167-2244"
-    affiliation: "CLART GMBL, PBGSBS, Kalyani, India"
-date-released: 2025-01-15
-version: "1.0"
-license: "MIT"
-repository-code: "https://github.com/sshil1/gmbl-gblock-design"
-keywords:
-  - gBlock
-  - PCR-PIRA
-  - RFLP
-  - bovine genetics
-  - hereditary disease
-  - diagnostics
+## Security notes
+No `eval`/`exec`/`subprocess` in `src/`; no network access at runtime; FASTA input validated (IUPAC only, non-empty);
+`.ab1` parsed by Biopython with a size cap; one malformed file is skipped and reported, never crashes the batch.
